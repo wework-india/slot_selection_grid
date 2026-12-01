@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/slot_state.dart';
 import '../theme/slot_selection_grid_theme.dart';
