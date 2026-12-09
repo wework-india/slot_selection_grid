@@ -2,6 +2,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:slot_selection_grid/slot_selection_grid.dart';
 
+/// The package keeps Material types out of its public API, so locale-aware
+/// time formatting is the app's job. Bridging [SlotTime] to the `TimeOfDay` of
+/// whichever Material library the app imports takes one extension.
+extension SlotTimeX on SlotTime {
+  TimeOfDay get toTimeOfDay => TimeOfDay(hour: hour, minute: minute);
+}
+
 void main() {
   runApp(const SlotSelectionGridExampleApp());
 }
@@ -380,7 +387,7 @@ class _SlotSelectionGridDemoPageState extends State<SlotSelectionGridDemoPage> {
                       return Padding(
                         padding: const EdgeInsets.only(left: 6, right: 10),
                         child: Text(
-                          slot.formatStartTime(context),
+                          slot.startTime.toTimeOfDay.format(context),
                           style: textTheme.labelLarge?.copyWith(
                             fontWeight: FontWeight.w600,
                             height: 1.05,

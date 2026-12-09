@@ -14,7 +14,16 @@ flutter pub get
 cd example && flutter run
 ```
 
-**Requirements:** Flutter `>=3.22.0`, Dart SDK `>=3.5.0 <4.0.0`.
+**Requirements:** Flutter `>=3.27.0`, Dart SDK `>=3.5.0 <4.0.0`.
+
+> **Running the tests needs a newer Flutter than using the package does.**
+> `test/material_interop_test.dart` checks that the widget works with the
+> standalone `material_ui` library, and `material_ui` itself requires Flutter
+> `>=3.44.0`. It is a dev-dependency, so this never affects anyone who merely
+> *depends* on `slot_selection_grid` — pub ignores a package's
+> dev_dependencies. If `flutter pub get` fails to resolve on an older SDK,
+> upgrade Flutter; do not loosen the package's own `environment` constraint to
+> match.
 
 ## Before you open a pull request
 

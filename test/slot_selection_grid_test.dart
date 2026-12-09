@@ -50,22 +50,22 @@ void main() {
   group('TimeSlot', () {
     test('duration wraps when end is before start on the clock', () {
       final slot = TimeSlot(
-        startTime: const TimeOfDay(hour: 22, minute: 0),
-        endTime: const TimeOfDay(hour: 6, minute: 0),
+        startTime: const SlotTime(hour: 22, minute: 0),
+        endTime: const SlotTime(hour: 6, minute: 0),
       );
       expect(slot.duration, const Duration(hours: 8));
     });
 
     test('fromTime creates correct 30-minute slot', () {
       final slot = TimeSlot.fromTime(9, 0);
-      expect(slot.startTime, const TimeOfDay(hour: 9, minute: 0));
-      expect(slot.endTime, const TimeOfDay(hour: 9, minute: 30));
+      expect(slot.startTime, const SlotTime(hour: 9, minute: 0));
+      expect(slot.endTime, const SlotTime(hour: 9, minute: 30));
       expect(slot.duration, const Duration(minutes: 30));
     });
 
     test('fromTime with custom durationMinutes', () {
       final slot = TimeSlot.fromTime(9, 0, durationMinutes: 60);
-      expect(slot.endTime, const TimeOfDay(hour: 10, minute: 0));
+      expect(slot.endTime, const SlotTime(hour: 10, minute: 0));
       expect(slot.duration, const Duration(hours: 1));
     });
 
@@ -321,6 +321,55 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(fired, isFalse);
+    });
+  });
+
+  group('SlotCell default glyphs', () {
+    Future<void> pumpCell(WidgetTester tester, SlotState state) =>
+        tester.pumpWidget(
+          MaterialApp(
+              home: Scaffold(body: Center(child: SlotCell(state: state)))),
+        );
+
+    for (final state in <SlotState>[
+      const SelectedSlotState(),
+      const UnselectedSlotState(),
+      UnavailableSlotState(reason: 'booked'),
+    ]) {
+      testWidgets('${state.runtimeType} paints rather than using a font icon',
+          (tester) async {
+        await pumpCell(tester, state);
+
+        // Guards the zero-Material-dependency rule: a font icon here would
+        // render as a blank box in apps without uses-material-design.
+        expect(find.byType(Icon), findsNothing);
+        expect(find.byType(CustomPaint), findsWidgets);
+      });
+    }
+
+    testWidgets('glyph box tracks SlotCellStyle.iconSize', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Center(
+              child: SlotCell(
+                state: SelectedSlotState(),
+                style: SlotCellStyle(iconSize: 32),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final box = tester.getSize(
+        find
+            .descendant(
+              of: find.byType(SlotCell),
+              matching: find.byType(CustomPaint),
+            )
+            .first,
+      );
+      expect(box, const Size(32, 32));
     });
   });
 }

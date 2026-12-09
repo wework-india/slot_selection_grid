@@ -1,6 +1,62 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
 
-import 'slot_state.dart';
+/// A time of day as an [hour] / [minute] pair, independent of any calendar date.
+///
+/// Deliberately **not** Flutter's `TimeOfDay`: that class is declared separately
+/// in `package:flutter/material.dart` and in `package:material_ui/material_ui.dart`,
+/// and the two are not assignable to each other. Keeping this package's public
+/// API free of Material types lets it work with either library.
+///
+/// Convert to and from `TimeOfDay` in your own app, against whichever Material
+/// library you import:
+///
+/// ```dart
+/// extension SlotTimeX on SlotTime {
+///   TimeOfDay get toTimeOfDay => TimeOfDay(hour: hour, minute: minute);
+/// }
+///
+/// SlotTime fromTimeOfDay(TimeOfDay t) =>
+///     SlotTime(hour: t.hour, minute: t.minute);
+/// ```
+@immutable
+class SlotTime {
+  /// Creates a [SlotTime] from an [hour] (0-23) and [minute] (0-59).
+  const SlotTime({required this.hour, required this.minute})
+      : assert(hour >= 0 && hour < 24, 'hour must be in 0..23'),
+        assert(minute >= 0 && minute < 60, 'minute must be in 0..59');
+
+  /// Hour of the day, in 0-23.
+  final int hour;
+
+  /// Minute of the hour, in 0-59.
+  final int minute;
+
+  /// Minutes elapsed since midnight.
+  int get minutesSinceMidnight => hour * 60 + minute;
+
+  /// Non-localized 12-hour string, e.g. `"9:00 AM"`.
+  ///
+  /// For locale-aware output, format in your own widget builder with the
+  /// Material library your app imports — see the class docs for the conversion
+  /// extension, then call `TimeOfDay.format(context)`.
+  String get formatted {
+    final period = hour >= 12 ? 'PM' : 'AM';
+    final displayHour = hour == 0 ? 12 : (hour > 12 ? hour - 12 : hour);
+    return '$displayHour:${minute.toString().padLeft(2, '0')} $period';
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SlotTime && hour == other.hour && minute == other.minute;
+
+  @override
+  int get hashCode => Object.hash(hour, minute);
+
+  @override
+  String toString() =>
+      'SlotTime(${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')})';
+}
 
 /// A time range within a single day, defined by a [startTime] and [endTime].
 ///
@@ -16,57 +72,47 @@ import 'slot_state.dart';
 /// ```
 class TimeSlot {
   /// Creates a [TimeSlot] with explicit [startTime] and [endTime].
-  TimeSlot({required this.startTime, required this.endTime});
+  const TimeSlot({required this.startTime, required this.endTime});
 
   /// Start of the time range.
-  final TimeOfDay startTime;
+  final SlotTime startTime;
 
   /// End of the time range.
-  final TimeOfDay endTime;
+  final SlotTime endTime;
 
   /// Creates a slot from a start [hour] and [minute] with an optional
   /// [durationMinutes] (default `30`).
   ///
   /// End time wraps past midnight when the duration crosses 24:00.
   factory TimeSlot.fromTime(int hour, int minute, {int durationMinutes = 30}) {
-    final start = TimeOfDay(hour: hour, minute: minute);
+    final start = SlotTime(hour: hour, minute: minute);
     final totalStartMinutes = hour * 60 + minute;
     final totalEndMinutes = totalStartMinutes + durationMinutes;
     final endHour = totalEndMinutes ~/ 60;
     final endMinute = totalEndMinutes % 60;
-    final end = TimeOfDay(hour: endHour % 24, minute: endMinute);
+    final end = SlotTime(hour: endHour % 24, minute: endMinute);
     return TimeSlot(startTime: start, endTime: end);
   }
 
-  /// Returns the start time formatted via [MaterialLocalizations] (locale-aware).
-  String formatStartTime(BuildContext context) => startTime.format(context);
-
-  /// Returns the end time formatted via [MaterialLocalizations] (locale-aware).
-  String formatEndTime(BuildContext context) => endTime.format(context);
-
   /// Non-localized 12-hour start time string (e.g. `"9:00 AM"`).
   ///
-  /// Prefer [formatStartTime] when a [BuildContext] is available so the output
-  /// respects the device locale.
-  String get formattedStartTime {
-    final hour = startTime.hour;
-    final minute = startTime.minute;
-    final period = hour >= 12 ? 'PM' : 'AM';
-    final displayHour = hour == 0 ? 12 : (hour > 12 ? hour - 12 : hour);
-    return '${displayHour.toString()}:${minute.toString().padLeft(2, '0')} $period';
-  }
+  /// For locale-aware output, format [startTime] yourself in the builder you
+  /// pass to `SlotSelectionGrid.slotTitleBuilder` — see [SlotTime].
+  String get formattedStartTime => startTime.formatted;
 
-  /// Returns the localized time range string, e.g. `"9:00 AM–9:30 AM"`.
-  String formatTimeRange(BuildContext context) =>
-      '${formatStartTime(context)}–${formatEndTime(context)}';
+  /// Non-localized 12-hour end time string (e.g. `"9:30 AM"`).
+  String get formattedEndTime => endTime.formatted;
+
+  /// Non-localized time range string, e.g. `"9:00 AM–9:30 AM"`.
+  String get formattedTimeRange => '$formattedStartTime–$formattedEndTime';
 
   /// Computed length of the slot.
   ///
   /// When [endTime] is earlier than [startTime] (i.e. the slot wraps past
   /// midnight), the duration is calculated as if [endTime] is on the next day.
   Duration get duration {
-    final startM = startTime.hour * 60 + startTime.minute;
-    var endM = endTime.hour * 60 + endTime.minute;
+    final startM = startTime.minutesSinceMidnight;
+    var endM = endTime.minutesSinceMidnight;
     if (endM <= startM) {
       endM += 24 * 60;
     }
@@ -82,47 +128,4 @@ class TimeSlot {
 
   @override
   int get hashCode => Object.hash(startTime, endTime);
-}
-
-/// A resolved grid cell: a calendar [date], a [timeSlot] row, and the current
-/// [SlotState].
-///
-/// Primarily used internally by [SlotSelectionGrid]; consumers typically interact with
-/// [SlotKey] (the map key) and [SlotState] (the map value) instead.
-class SlotData {
-  /// Creates a [SlotData] with the given [date], [timeSlot], and [state].
-  SlotData({required this.date, required this.timeSlot, required this.state});
-
-  /// The calendar day this cell belongs to.
-  final DateTime date;
-
-  /// The time range row this cell occupies.
-  final TimeSlot timeSlot;
-
-  /// Current selection state of this cell.
-  final SlotState state;
-
-  /// Returns a copy of this [SlotData] with an optional new [state].
-  SlotData copyWith({SlotState? state}) {
-    return SlotData(date: date, timeSlot: timeSlot, state: state ?? this.state);
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is SlotData &&
-          date.year == other.date.year &&
-          date.month == other.date.month &&
-          date.day == other.date.day &&
-          timeSlot.startTime == other.timeSlot.startTime &&
-          timeSlot.startTime.minute == other.timeSlot.startTime.minute;
-
-  @override
-  int get hashCode => Object.hash(
-        date.year,
-        date.month,
-        date.day,
-        timeSlot.startTime.hour,
-        timeSlot.startTime.minute,
-      );
 }

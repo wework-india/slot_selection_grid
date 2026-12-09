@@ -16,6 +16,11 @@
 /// };
 /// ```
 sealed class SlotState {
+  /// Const base constructor for the subclasses in this library.
+  ///
+  /// [SlotState] is `sealed`, so it cannot be constructed or extended outside
+  /// this package. Use [SlotState.unselected], [SlotState.selected] or
+  /// [SlotState.unavailable], or the subclasses directly.
   const SlotState();
 
   /// Creates an [UnselectedSlotState] — the default for cells absent from
@@ -38,6 +43,7 @@ sealed class SlotState {
 /// Tapping a cell in this state fires [SlotSelectionGrid.onSlotTapped] with a
 /// [SelectedSlotState] as the new state.
 class UnselectedSlotState extends SlotState {
+  /// Creates an [UnselectedSlotState].
   const UnselectedSlotState();
 }
 
@@ -46,6 +52,7 @@ class UnselectedSlotState extends SlotState {
 /// Tapping a cell in this state fires [SlotSelectionGrid.onSlotTapped] with an
 /// [UnselectedSlotState] as the new state.
 class SelectedSlotState extends SlotState {
+  /// Creates a [SelectedSlotState].
   const SelectedSlotState();
 }
 
@@ -55,6 +62,7 @@ class SelectedSlotState extends SlotState {
 /// with [reason]. The cell is rendered with the unavailable style and does not
 /// participate in toggle logic.
 class UnavailableSlotState extends SlotState {
+  /// Creates an [UnavailableSlotState] explained by [reason].
   const UnavailableSlotState({required this.reason});
 
   /// Human-readable explanation passed to [SlotSelectionGrid.onUnavailableSlotTapped].
