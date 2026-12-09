@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// Visual styling applied to default [SlotCell] widgets.
 ///
@@ -32,9 +32,9 @@ class SlotCellStyle {
     this.selectedBorderColor = const Color(0xFF4CAF50),
     this.unavailableBackgroundColor = const Color(0xFFE0E0E0),
     this.unavailableBorderColor = const Color(0xFFBDBDBD),
-    this.unselectedBackgroundColor = Colors.white,
+    this.unselectedBackgroundColor = const Color(0xFFFFFFFF),
     this.unselectedBorderColor = const Color(0xFFE0E0E0),
-    this.selectedIconColor = Colors.white,
+    this.selectedIconColor = const Color(0xFFFFFFFF),
     this.unselectedIconColor = const Color(0xFF9E9E9E),
     this.stripeColor = const Color(0xFFBDBDBD),
     this.iconSize = 20,

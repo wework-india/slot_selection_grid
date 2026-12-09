@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 /// Configuration for the scroll-position minimap overlay in [SlotSelectionGrid].
 ///

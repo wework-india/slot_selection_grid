@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 import '../models/slot_state.dart';
 import '../theme/slot_selection_grid_theme.dart';
@@ -8,7 +8,7 @@ import '../theme/slot_selection_grid_theme.dart';
 /// Renders a square widget whose appearance depends on [state]:
 /// - [UnselectedSlotState] — white background with an add (+) icon.
 /// - [SelectedSlotState] — colored background with a checkmark.
-/// - [UnavailableSlotState] — striped background via [StripePainter].
+/// - [UnavailableSlotState] — diagonally striped background.
 ///
 /// Colors and icon sizes are read from the ambient [SlotSelectionGridTheme] unless
 /// overridden by [style]. [SlotSelectionGrid] uses [SlotCell] as its default cell
@@ -75,32 +75,29 @@ class SlotCell extends StatelessWidget {
 
   Widget _buildContent(SlotCellStyle s) {
     return switch (state) {
-      SelectedSlotState() => Icon(
-          Icons.check,
-          color: s.selectedIconColor,
+      SelectedSlotState() => _Glyph(
           size: s.iconSize,
+          painter: _CheckPainter(color: s.selectedIconColor),
         ),
       UnavailableSlotState() => CustomPaint(
-          painter: StripePainter(stripeColor: s.stripeColor),
+          painter: _StripePainter(stripeColor: s.stripeColor),
           child: const SizedBox.expand(),
         ),
-      UnselectedSlotState() => Icon(
-          Icons.add,
-          color: s.unselectedIconColor,
+      UnselectedSlotState() => _Glyph(
           size: s.iconSize,
+          painter: _PlusPainter(color: s.unselectedIconColor),
         ),
     };
   }
 }
 
-/// [CustomPainter] that draws a diagonal stripe pattern for [UnavailableSlotState]
-/// cells.
+/// Draws the diagonal stripe pattern for [UnavailableSlotState] cells.
 ///
 /// Stripes are drawn at 45 degrees with a fixed 4 px pitch and 1 px stroke.
 /// The [stripeColor] is typically sourced from [SlotCellStyle.stripeColor].
-class StripePainter extends CustomPainter {
-  /// Creates a [StripePainter] with the given [stripeColor].
-  StripePainter({required this.stripeColor});
+class _StripePainter extends CustomPainter {
+  /// Creates a [_StripePainter] with the given [stripeColor].
+  _StripePainter({required this.stripeColor});
 
   /// Color of the diagonal stripe lines.
   final Color stripeColor;
@@ -124,6 +121,90 @@ class StripePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant StripePainter oldDelegate) =>
+  bool shouldRepaint(covariant _StripePainter oldDelegate) =>
       oldDelegate.stripeColor != stripeColor;
+}
+
+/// Centers a [CustomPainter] in a square of [size] logical pixels.
+///
+/// [SlotCell] is laid out with tight constraints, so the painter needs an
+/// explicit box or it would stretch across the whole cell.
+class _Glyph extends StatelessWidget {
+  const _Glyph({required this.size, required this.painter});
+
+  final double size;
+  final CustomPainter painter;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: SizedBox.square(
+        dimension: size,
+        child: CustomPaint(painter: painter),
+      ),
+    );
+  }
+}
+
+/// Stroke width as a fraction of the glyph box, chosen to read like a Material
+/// icon at the default 20px [SlotCellStyle.iconSize].
+const double _strokeRatio = 0.12;
+
+Paint _glyphPaint(Color color, Size size) => Paint()
+  ..color = color
+  ..strokeWidth = size.shortestSide * _strokeRatio
+  ..strokeCap = StrokeCap.round
+  ..strokeJoin = StrokeJoin.round
+  ..style = PaintingStyle.stroke;
+
+/// Draws the checkmark shown on [SelectedSlotState] cells.
+///
+/// Painted rather than taken from the MaterialIcons font so this package needs
+/// no Material library and no `uses-material-design` in the host app.
+class _CheckPainter extends CustomPainter {
+  _CheckPainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    canvas.drawPath(
+      Path()
+        ..moveTo(w * 0.20, h * 0.52)
+        ..lineTo(w * 0.42, h * 0.74)
+        ..lineTo(w * 0.80, h * 0.28),
+      _glyphPaint(color, size),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _CheckPainter oldDelegate) =>
+      oldDelegate.color != color;
+}
+
+/// Draws the add (+) glyph shown on [UnselectedSlotState] cells.
+///
+/// Painted rather than taken from the MaterialIcons font so this package needs
+/// no Material library and no `uses-material-design` in the host app.
+class _PlusPainter extends CustomPainter {
+  _PlusPainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final paint = _glyphPaint(color, size);
+    canvas.drawLine(
+        Offset(w * 0.20, h * 0.5), Offset(w * 0.80, h * 0.5), paint);
+    canvas.drawLine(
+        Offset(w * 0.5, h * 0.20), Offset(w * 0.5, h * 0.80), paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _PlusPainter oldDelegate) =>
+      oldDelegate.color != color;
 }

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 
 import '../models/slot_key.dart';
 import '../models/minimap_configuration.dart';
@@ -660,12 +660,8 @@ class _SlotSelectionGridState extends State<SlotSelectionGrid> {
                     key: const ValueKey('content'),
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Card(
-                        color: widget.headerColor ?? Colors.transparent,
-                        margin: EdgeInsets.zero,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadiusGeometry.circular(0),
-                        ),
+                      ColoredBox(
+                        color: widget.headerColor ?? const Color(0x00000000),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -861,8 +857,8 @@ class _SlotSelectionGridState extends State<SlotSelectionGrid> {
                 end: Alignment.centerRight,
                 colors: [
                   widget.innerShadowColor ??
-                      Colors.black.withValues(alpha: 0.15),
-                  Colors.transparent,
+                      const Color(0xFF000000).withValues(alpha: 0.15),
+                  Color(0x00000000),
                 ],
               ),
             ),
@@ -882,8 +878,8 @@ class _SlotSelectionGridState extends State<SlotSelectionGrid> {
                 end: Alignment.centerLeft,
                 colors: [
                   widget.innerShadowColor ??
-                      Colors.black.withValues(alpha: 0.15),
-                  Colors.transparent,
+                      const Color(0xFF000000).withValues(alpha: 0.15),
+                  Color(0x00000000),
                 ],
               ),
             ),
@@ -903,8 +899,8 @@ class _SlotSelectionGridState extends State<SlotSelectionGrid> {
                 end: Alignment.bottomCenter,
                 colors: [
                   widget.innerShadowColor ??
-                      Colors.black.withValues(alpha: 0.15),
-                  Colors.transparent,
+                      const Color(0xFF000000).withValues(alpha: 0.15),
+                  Color(0x00000000),
                 ],
               ),
             ),
@@ -924,8 +920,8 @@ class _SlotSelectionGridState extends State<SlotSelectionGrid> {
                 end: Alignment.topCenter,
                 colors: [
                   widget.innerShadowColor ??
-                      Colors.black.withValues(alpha: 0.15),
-                  Colors.transparent,
+                      const Color(0xFF000000).withValues(alpha: 0.15),
+                  Color(0x00000000),
                 ],
               ),
             ),
@@ -1032,12 +1028,8 @@ class _SlotSelectionGridState extends State<SlotSelectionGrid> {
       key: const ValueKey('loading'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Card(
-          color: widget.headerColor ?? Colors.transparent,
-          margin: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadiusGeometry.circular(0),
-          ),
+        ColoredBox(
+          color: widget.headerColor ?? const Color(0x00000000),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

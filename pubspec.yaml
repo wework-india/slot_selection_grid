@@ -2,7 +2,7 @@ name: slot_selection_grid
 description: >
   A configurable Flutter grid widget for selecting time slots across multiple
   dates, with synchronized scrolling, loading placeholders, and custom cell builders.
-version: 0.2.1
+version: 1.0.0
 homepage: https://github.com/wework-india/slot_selection_grid
 repository: https://github.com/wework-india/slot_selection_grid
 issue_tracker: https://github.com/wework-india/slot_selection_grid/issues
@@ -28,8 +28,12 @@ screenshots:
 
 environment:
   sdk: '>=3.5.0 <4.0.0'
-  flutter: '>=3.24.0'
+  # Color.withValues, used by the header gradients, landed in 3.27.
+  flutter: '>=3.27.0'
 
+# No runtime dependencies beyond the Flutter SDK. This package imports only
+# package:flutter/widgets.dart, so it works in apps built on either
+# package:flutter/material.dart or package:material_ui/material_ui.dart.
 dependencies:
   flutter:
     sdk: flutter
@@ -38,3 +42,9 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  # Test-only: proves the widget interoperates with the standalone Material
+  # library. Never reaches consumers — pub ignores a package's dev_dependencies.
+  # Its own floor (Flutter >=3.44) is higher than this package's, so running the
+  # test suite needs a newer Flutter than using the package does. See CONTRIBUTING.
+  material_ui: ^1.0.0
+

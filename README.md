@@ -78,7 +78,7 @@ slot_selection_grid provides these out of the box while remaining highly customi
 
 ```yaml
 dependencies:
-  slot_selection_grid: ^0.2.1
+  slot_selection_grid: ^1.0.0
 ```
 
 ```bash
@@ -88,6 +88,80 @@ flutter pub get
 ```dart
 import 'package:slot_selection_grid/slot_selection_grid.dart';
 ```
+
+**No runtime dependencies beyond the Flutter SDK.** This package imports only
+`package:flutter/widgets.dart` and exposes no Material types, so it works
+unchanged whether your app is built on `package:flutter/material.dart` or on the
+standalone [`package:material_ui`](https://pub.dev/packages/material_ui).
+
+---
+
+## Migrating to 1.0.0
+
+Flutter is [moving Material out of the SDK](https://docs.flutter.dev/release/breaking-changes/material-ui-and-cupertino-ui),
+and the two Material libraries declare **separate, mutually unassignable**
+`TimeOfDay` classes. So that this package never forces you onto one side of that
+split, `1.0.0` removes Material types from its public API.
+
+**Most apps change one or two lines.** `TimeSlot.fromTime(9, 0)` is unchanged,
+and `.hour` / `.minute` keep their names.
+
+### 1. `TimeOfDay` → `SlotTime`
+
+Only if you construct slots explicitly — `TimeSlot.fromTime` needs no change.
+
+```dart
+// before
+TimeSlot(startTime: TimeOfDay(hour: 9, minute: 0),
+         endTime:   TimeOfDay(hour: 9, minute: 30))
+
+// after
+TimeSlot(startTime: SlotTime(hour: 9, minute: 0),
+         endTime:   SlotTime(hour: 9, minute: 30))
+```
+
+### 2. `format*(context)` helpers removed
+
+The grid never formats times itself — `slotTitleBuilder` is yours — so these
+were only ever a convenience. Pick one:
+
+```dart
+// Non-localized, no extra code:
+slotTitleBuilder: (context, slot, isLoading) => Text(slot.formattedTimeRange),
+```
+
+```dart
+// Locale-aware: declare this once, against whichever Material library you import.
+// Because the extension lives in your app, it binds to your TimeOfDay.
+extension SlotTimeX on SlotTime {
+  TimeOfDay get toTimeOfDay => TimeOfDay(hour: hour, minute: minute);
+}
+
+slotTitleBuilder: (context, slot, isLoading) =>
+    Text(slot.startTime.toTimeOfDay.format(context)),
+```
+
+### 3. Minimum Flutter is now 3.27
+
+The previously declared `>=3.24.0` was already incorrect — the header gradients
+use `Color.withValues`, added in 3.27.
+
+### 4. The date-header no longer casts a card shadow
+
+It is a `ColoredBox` rather than a `Card`. `headerColor` is unaffected; if you
+want the elevation back, wrap your `titleBuilder` output yourself.
+
+### 5. `SlotData` and `StripePainter` are gone
+
+Neither was used by the package, its example or its documented API. If you
+referenced `SlotData`, use `SlotKey` (the map key) and `SlotState` (the map
+value) — which is what `slotStates` has always been. If you drew the stripe
+pattern yourself, draw it in a `buildUnavailableSlotCell`.
+
+Nothing else changes: `SlotKey`, `SlotState`, `SlotCellStyle`, every
+`build*Cell` and `dateHeaderBuilder` keep their existing signatures, and
+`Color`, `TextStyle` and `BuildContext` are shared types that work across both
+Material libraries.
 
 ---
 
@@ -109,7 +183,7 @@ SlotSelectionGrid(
   dateHeaderBuilder: (context, date, isLoading) =>
       Text(MaterialLocalizations.of(context).formatShortDate(date)),
   slotTitleBuilder: (context, slot, isLoading) =>
-      Text(slot.formatTimeRange(context)),
+      Text(slot.formattedTimeRange),
 );
 ```
 
@@ -201,7 +275,7 @@ Everything else is optional and allows customization of layout, rendering, loadi
 | Parameter          | Type                   | Default                 | Description                                                 |
 | ------------------ | ---------------------- | ----------------------- | ----------------------------------------------------------- |
 | `theme`            | `SlotSelectionGridThemeData?` | `SlotSelectionGridThemeData()` | Colors and icon sizes for the default `SlotCell` rendering. |
-| `headerColor`      | `Color?`               | Material card default   | Background color of the sticky date-header card.            |
+| `headerColor`      | `Color?`               | transparent             | Background color of the sticky date-header band.            |
 | `innerShadowColor` | `Color?`               | `Colors.black @ 15%`    | Color of the animated edge-scroll shadows.                  |
 
 
@@ -331,7 +405,7 @@ Represents a start/end time range for a row in the grid.
 
 ```dart
 // Constructor
-TimeSlot(startTime: TimeOfDay(hour: 9, minute: 0), endTime: TimeOfDay(hour: 9, minute: 30))
+TimeSlot(startTime: SlotTime(hour: 9, minute: 0), endTime: SlotTime(hour: 9, minute: 30))
 
 // Factory — preferred for most use cases
 final slot = TimeSlot.fromTime(9, 0);                          // 09:00–09:30 (default 30 min)
@@ -339,16 +413,37 @@ final longSlot = TimeSlot.fromTime(9, 0, durationMinutes: 60); // 09:00–10:00
 ```
 
 
-| Member                     | Type        | Description                                                    |
-| -------------------------- | ----------- | -------------------------------------------------------------- |
-| `startTime`                | `TimeOfDay` | Start of the time range.                                       |
-| `endTime`                  | `TimeOfDay` | End of the time range.                                         |
-| `duration`                 | `Duration`  | Computed length; handles midnight wrap-around.                 |
-| `formatStartTime(context)` | `String`    | Localized start time string via `MaterialLocalizations`.       |
-| `formatEndTime(context)`   | `String`    | Localized end time string.                                     |
-| `formatTimeRange(context)` | `String`    | Localized range, e.g. `"9:00 AM–9:30 AM"`.                     |
-| `formattedStartTime`       | `String`    | Non-localized 12-hour start string (no `BuildContext` needed). |
+| Member                | Type       | Description                                     |
+| --------------------- | ---------- | ----------------------------------------------- |
+| `startTime`           | `SlotTime` | Start of the time range.                        |
+| `endTime`             | `SlotTime` | End of the time range.                          |
+| `duration`            | `Duration` | Computed length; handles midnight wrap-around.  |
+| `formattedStartTime`  | `String`   | Non-localized 12-hour start, e.g. `"9:00 AM"`.  |
+| `formattedEndTime`    | `String`   | Non-localized 12-hour end, e.g. `"9:30 AM"`.    |
+| `formattedTimeRange`  | `String`   | Non-localized range, e.g. `"9:00 AM–9:30 AM"`. |
 
+> For locale-aware output, format in your own `slotTitleBuilder` — see
+> [Migrating to 1.0.0](#migrating-to-100).
+
+---
+
+### `SlotTime`
+
+An hour / minute pair, deliberately **not** Flutter's `TimeOfDay` — that class
+is declared separately in `package:flutter/material.dart` and in
+`package:material_ui`, and the two are not assignable to each other. Keeping it
+out of this package's API is what lets the grid work with either library.
+
+```dart
+const nineAm = SlotTime(hour: 9, minute: 0);
+```
+
+| Member                 | Type     | Description                                    |
+| ---------------------- | -------- | ---------------------------------------------- |
+| `hour`                 | `int`    | Hour of the day, 0–23.                          |
+| `minute`               | `int`    | Minute of the hour, 0–59.                       |
+| `minutesSinceMidnight` | `int`    | Minutes elapsed since midnight.                |
+| `formatted`            | `String` | Non-localized 12-hour string, e.g. `"9:00 AM"`. |
 
 ---
 
